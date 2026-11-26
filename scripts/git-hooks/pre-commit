@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Blocks commits whose staged backend sources are not google-java-format clean.
+# Called by the Husky hook (frontend/.husky/pre-commit), which then runs lint-staged.
+set -euo pipefail
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+if git diff --cached --name-only --diff-filter=ACMR | grep -qE "^backend/.*\.(java|kts)$"; then
+  echo "==> pre-commit: spotlessCheck (run \"make format\" to fix)"
+  (cd "$ROOT_DIR/backend" && ./gradlew --quiet spotlessCheck)
+fi

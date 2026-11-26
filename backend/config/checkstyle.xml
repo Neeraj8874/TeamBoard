@@ -1,0 +1,130 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+  Formatting is owned by Spotless (google-java-format). Checkstyle enforces the
+  structural and clean-code rules from CONTRIBUTING.md that a formatter cannot.
+-->
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+    <property name="fileExtensions" value="java"/>
+
+    <module name="SuppressionFilter">
+        <property name="file" value="${suppressionFile}"/>
+        <property name="optional" value="false"/>
+    </module>
+
+    <!-- Classes should stay around 200 lines; 300 is the hard ceiling. -->
+    <module name="FileLength">
+        <property name="max" value="300"/>
+    </module>
+
+    <module name="TreeWalker">
+        <!-- Methods target 20 lines; 30 is the hard ceiling. -->
+        <module name="MethodLength">
+            <property name="max" value="30"/>
+            <property name="countEmpty" value="false"/>
+        </module>
+        <module name="ParameterNumber">
+            <property name="max" value="6"/>
+            <property name="ignoreAnnotatedBy" value="Override"/>
+        </module>
+        <module name="CyclomaticComplexity">
+            <property name="max" value="8"/>
+        </module>
+        <module name="NestedIfDepth">
+            <property name="max" value="1"/>
+        </module>
+        <module name="ReturnCount">
+            <property name="max" value="3"/>
+        </module>
+
+        <!-- One public top-level type per file, file name = type name. -->
+        <module name="OuterTypeNumber"/>
+        <module name="OneTopLevelClass"/>
+        <module name="OuterTypeFilename"/>
+
+        <!-- Imports -->
+        <module name="AvoidStarImport"/>
+        <module name="UnusedImports"/>
+        <module name="RedundantImport"/>
+        <module name="IllegalImport">
+            <property name="illegalPkgs" value="sun, com.sun.org.apache, jdk.internal"/>
+            <property name="illegalClasses"
+                      value="java.util.logging.Logger, org.apache.commons.logging.Log"/>
+        </module>
+
+        <!-- No magic numbers outside constants and annotations. -->
+        <module name="MagicNumber">
+            <property name="ignoreNumbers" value="-1, 0, 1, 2"/>
+            <property name="ignoreAnnotation" value="true"/>
+            <property name="ignoreFieldDeclaration" value="true"/>
+            <property name="ignoreHashCodeMethod" value="true"/>
+        </module>
+
+        <!-- Comments: no TODOs, no commented-out code markers. -->
+        <module name="TodoComment">
+            <property name="format" value="(TODO|FIXME|XXX|HACK)"/>
+        </module>
+
+        <!-- Console output and swallowed stack traces are banned. -->
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="System\.(out|err)\.|\.printStackTrace\(\)"/>
+            <property name="message" value="Use SLF4J logging, never System.out/err or printStackTrace."/>
+            <property name="ignoreComments" value="true"/>
+        </module>
+        <!-- Field injection hides dependencies; constructor injection only. -->
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="^\s*@Autowired\s*$"/>
+            <property name="message" value="Use constructor injection instead of @Autowired fields."/>
+            <property name="ignoreComments" value="true"/>
+        </module>
+
+        <!-- Coding hygiene -->
+        <module name="EmptyCatchBlock"/>
+        <module name="EqualsHashCode"/>
+        <module name="SimplifyBooleanExpression"/>
+        <module name="SimplifyBooleanReturn"/>
+        <module name="StringLiteralEquality"/>
+        <module name="MissingSwitchDefault"/>
+        <module name="FallThrough"/>
+        <module name="ModifiedControlVariable"/>
+        <module name="MultipleVariableDeclarations"/>
+        <module name="OneStatementPerLine"/>
+        <module name="InnerAssignment"/>
+        <module name="FinalClass"/>
+        <module name="HideUtilityClassConstructor"/>
+        <module name="MutableException"/>
+        <module name="IllegalCatch">
+            <property name="illegalClassNames" value="java.lang.Throwable, java.lang.Error"/>
+        </module>
+        <module name="IllegalThrows"/>
+
+        <!-- Javadoc is mandatory on public interfaces and annotations (contracts). -->
+        <module name="MissingJavadocType">
+            <property name="scope" value="public"/>
+            <property name="tokens" value="INTERFACE_DEF, ANNOTATION_DEF"/>
+        </module>
+
+        <!-- Naming: intention-revealing, no Hungarian, constants upper-case. -->
+        <module name="ConstantName"/>
+        <module name="LocalVariableName"/>
+        <module name="MemberName"/>
+        <!-- Production methods: plain lowerCamelCase. -->
+        <module name="MethodName">
+            <property name="id" value="MethodNameMain"/>
+        </module>
+        <!-- Tests: shouldX_whenY (Arrange-Act-Assert naming from CONTRIBUTING.md). -->
+        <module name="MethodName">
+            <property name="id" value="MethodNameTest"/>
+            <property name="format" value="^[a-z][a-zA-Z0-9]*(_[a-z][a-zA-Z0-9]*)?$"/>
+        </module>
+        <module name="ParameterName"/>
+        <module name="TypeName"/>
+        <module name="PackageName">
+            <property name="format" value="^com\.teamboard(\.[a-z][a-z0-9]*)*$"/>
+        </module>
+    </module>
+</module>

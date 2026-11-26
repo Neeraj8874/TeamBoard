@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Nightly dependency-check so new CVEs surface even without code changes.
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend build (tests, static analysis, coverage gate)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      # `build` = unit + architecture tests, Testcontainers integration tests
+      # (Docker is preinstalled on ubuntu runners), Spotless, Checkstyle, PMD,
+      # SpotBugs + find-sec-bugs and the JaCoCo >= 85 % gate on security packages.
+      - run: ./gradlew build --no-daemon
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-reports
+          path: |
+            backend/build/reports/
+            backend/build/test-results/
+          retention-days: 14
+
+  frontend:
+    name: Frontend (format, lint, types, API types, tests, build, image)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # Prettier, ESLint (strict TS, react-hooks, jsx-a11y, architecture zones), tsc --noEmit,
+      # generated API types up to date with openapi/openapi.json, Vitest, production build.
+      # (The backend job's OpenApiContractIT keeps openapi.json up to date with the API.)
+      - run: npm run verify
+      - name: Fail on known vulnerabilities in runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Build the nginx image
+        run: docker build -t teamboard-frontend:ci .
+
+  e2e:
+    name: End-to-end (Playwright against the Docker stack)
+    if: github.event_name != 'schedule'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Throwaway CI credentials: the dummy .env.example values plus freshly generated keys.
+      - name: Configure the stack
+        run: |
+          cp .env.example .env
+          scripts/keys.sh
+      - name: Start the stack (dev profile seeds the demo data)
+        run: docker compose up -d --build --wait
+      - name: Install dependencies and the browser
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Run the E2E suite
+        working-directory: frontend
+        run: npm run e2e
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 14
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --no-color > compose.log; tail -200 compose.log
+
+  dependency-check:
+    name: OWASP dependency-check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Cache NVD database
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/dependency-check-data
+          key: nvd-${{ github.run_id }}
+          restore-keys: nvd-
+      # Fails the job on any dependency with CVSS >= 7 (see build.gradle.kts).
+      - run: ./gradlew dependencyCheckAnalyze --no-daemon
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: backend/build/reports/dependency-check-report.*
+          retention-days: 30

@@ -1,0 +1,11 @@
+Subject: Your TeamBoard account was temporarily locked
+
+Hello {{name}},
+
+Your account was locked after several failed sign-in attempts. It unlocks automatically
+at {{lockedUntil}} (UTC).
+
+If this wasn't you, someone may be guessing your password. Resetting it unlocks the
+account immediately:
+
+{{link}}

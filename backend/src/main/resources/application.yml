@@ -1,0 +1,202 @@
+# Shared defaults. Everything here is the SECURE choice; profiles may only relax
+# what is safe to relax locally (see application-dev.yml). Secrets have no defaults:
+# a missing secret must stop the application, not fall back to a known value.
+
+spring:
+  application:
+    name: teamboard
+  main:
+    banner-mode: off
+  threads:
+    virtual:
+      enabled: true
+
+  datasource:
+    url: jdbc:postgresql://${TEAMBOARD_DB_HOST:localhost}:${TEAMBOARD_DB_PORT:5432}/${TEAMBOARD_DB_NAME:teamboard}
+    # Runtime role: owns nothing, cannot bypass RLS (ADR-0003).
+    username: ${TEAMBOARD_DB_APP_USER:teamboard_app}
+    password: ${TEAMBOARD_DB_APP_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      pool-name: teamboard-app
+
+  flyway:
+    # Migrations run as the schema owner, through a separate connection.
+    user: ${TEAMBOARD_DB_OWNER_USER:teamboard_owner}
+    password: ${TEAMBOARD_DB_OWNER_PASSWORD}
+    locations: classpath:db/migration
+    placeholders:
+      app_role: ${spring.datasource.username}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  data:
+    redis:
+      host: ${TEAMBOARD_REDIS_HOST:localhost}
+      port: ${TEAMBOARD_REDIS_PORT:6379}
+      password: ${TEAMBOARD_REDIS_PASSWORD}
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+
+  mvc:
+    problemdetails:
+      enabled: true
+
+  jackson:
+    deserialization:
+      # Mass-assignment guard: a body with fields the request record does not declare
+      # (role, orgId, isSuperAdmin, ...) is rejected with 400 instead of silently ignored.
+      fail-on-unknown-properties: true
+
+  mail:
+    host: ${TEAMBOARD_MAIL_HOST:localhost}
+    port: ${TEAMBOARD_MAIL_PORT:1025}
+    username: ${TEAMBOARD_MAIL_USERNAME:}
+    password: ${TEAMBOARD_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
+server:
+  port: ${TEAMBOARD_PORT:8080}
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+  max-http-request-header-size: 16KB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # health and info are public; everything else is for super-admins only (ADR-0022).
+        # Never expose env, heapdump, threaddump, loggers or shutdown.
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    # Mail is sent asynchronously and is not needed to serve requests; an SMTP outage must not
+    # take the instance out of the load balancer.
+    mail:
+      enabled: false
+  info:
+    env:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+teamboard:
+  jwt:
+    issuer: ${TEAMBOARD_JWT_ISSUER:https://teamboard.local}
+    audience: ${TEAMBOARD_JWT_AUDIENCE:teamboard-api}
+    access-token-ttl: 15m
+    # Written by `make keys` into .secrets/keys.env; rotation: docs/AUTHENTICATION.md.
+    key-directory: ${TEAMBOARD_JWT_KEY_DIR}
+    active-key-id: ${TEAMBOARD_JWT_ACTIVE_KEY_ID}
+    previous-key-ids: ${TEAMBOARD_JWT_PREVIOUS_KEY_IDS:}
+  auth:
+    refresh-token:
+      ttl: 7d
+      max-session-lifetime: 30d
+      cookie-name: tb_refresh
+      secure-cookie: true
+    password:
+      min-length: 12
+    lockout:
+      max-failed-attempts: 5
+      duration: 15m
+    email-links:
+      email-verification-ttl: 24h
+      password-reset-ttl: 30m
+      email-change-ttl: 1h
+    # Must exceed the slowest login/signup path (Argon2 dominates); see ResponseTimeEqualizer.
+    minimum-response-time: 400ms
+    purge-cron: "0 17 3 * * *"
+  rate-limit:
+    policies:
+      login-per-ip: { capacity: 20, period: 1m }
+      login-per-account: { capacity: 10, period: 15m }
+      signup-per-ip: { capacity: 10, period: 1h }
+      signup-per-account: { capacity: 3, period: 1h }
+      password-reset-per-ip: { capacity: 10, period: 15m }
+      password-reset-per-account: { capacity: 3, period: 1h }
+      email-verification-per-ip: { capacity: 20, period: 15m }
+      email-verification-per-account: { capacity: 3, period: 1h }
+      refresh-per-ip: { capacity: 60, period: 1m }
+      # Sudo-mode password checks, per user: a stolen access token is no password oracle.
+      reauthentication-per-account: { capacity: 5, period: 15m }
+      # Invitations each send an email to an arbitrary address: cap them per inviting user.
+      invitation-per-user: { capacity: 30, period: 1h }
+      # Second factor: codes also count towards the 5-attempt lockout; these cap the request rate.
+      mfa-per-ip: { capacity: 20, period: 15m }
+      mfa-per-account: { capacity: 10, period: 15m }
+      # OAuth: the redirect/callback (each costs a provider round trip), the code exchange, and
+      # password confirmation of a pending link (a password oracle, so like login).
+      oauth-flow-per-ip: { capacity: 30, period: 15m }
+      oauth-exchange-per-ip: { capacity: 30, period: 15m }
+      oauth-link-per-ip: { capacity: 20, period: 15m }
+      oauth-link-per-account: { capacity: 5, period: 15m }
+      # Each email change request sends an email to an address of the requester's choosing.
+      email-change-per-user: { capacity: 3, period: 1h }
+  recent-auth:
+    # Sudo mode: sensitive actions need a password check this recent (the spec: 10 minutes).
+    window: 10m
+  seed:
+    # Demo data exists only in the dev profile (see application-dev.yml); off everywhere else.
+    enabled: false
+    password: ${TEAMBOARD_SEED_PASSWORD:unused-outside-dev}
+    mfa-secret: ${TEAMBOARD_SEED_MFA_SECRET:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA}
+  impersonation:
+    # The spec: an impersonation lasts at most 30 minutes; it cannot be refreshed.
+    ttl: 30m
+  invitation:
+    # The spec: invitations expire after 72 hours.
+    ttl: 72h
+  mfa:
+    issuer: TeamBoard
+    # The spec: the mfa_pending token lives 5 minutes.
+    challenge-ttl: 5m
+  oauth:
+    # The spec: the one-time code handed to the SPA lives 60 seconds.
+    handoff-ttl: 60s
+    link-ttl: 10m
+    frontend-callback-path: /oauth/callback
+    # A provider is enabled when its client id is set; without any, OAuth sign-in is off
+    # and the SPA hides the buttons (GET /api/auth/oauth/providers is empty).
+    providers:
+      google:
+        client-id: ${TEAMBOARD_OAUTH_GOOGLE_CLIENT_ID:}
+        client-secret: ${TEAMBOARD_OAUTH_GOOGLE_CLIENT_SECRET:}
+      github:
+        client-id: ${TEAMBOARD_OAUTH_GITHUB_CLIENT_ID:}
+        client-secret: ${TEAMBOARD_OAUTH_GITHUB_CLIENT_SECRET:}
+        # read:user for the profile, user:email for the VERIFIED primary address.
+        scopes: read:user,user:email
+  notification:
+    from-address: ${TEAMBOARD_MAIL_FROM:no-reply@teamboard.local}
+    frontend-base-url: ${TEAMBOARD_FRONTEND_BASE_URL}
+  web:
+    require-https: true
+    allowed-origins: ${TEAMBOARD_ALLOWED_ORIGINS}
+  crypto:
+    mfa-encryption-key: ${TEAMBOARD_MFA_ENCRYPTION_KEY}

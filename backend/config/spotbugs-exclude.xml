@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter
+        xmlns="https://github.com/spotbugs/filter/3.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/4.8.0/spotbugs/etc/findbugsfilter.xsd">
+    <!--
+      EI_EXPOSE_REP / EI_EXPOSE_REP2 fire on every constructor-injected Spring bean
+      (storing a reference to a collaborator is the point of DI). Defensive copies of
+      collections are still required by our own rules and reviewed in code review.
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <!--
+      SERVLET_HEADER (find-sec-bugs): X-Request-Id is client-controlled by design. It is used
+      only for log correlation, never for a security decision, and is accepted only when it
+      matches ^[A-Za-z0-9-]{8,64}$ (see RequestIdFilter and RequestIdFilterTest).
+    -->
+    <Match>
+        <Class name="com.teamboard.common.web.RequestIdFilter"/>
+        <Method name="doFilterInternal"/>
+        <Bug pattern="SERVLET_HEADER"/>
+    </Match>
+    <!--
+      SPRING_ENDPOINT (find-sec-bugs) is a "review this endpoint" marker on every controller
+      method. That review is enforced mechanically: ArchUnit (ControllerRulesTest) fails the
+      build unless each endpoint declares @PreAuthorize, @RequirePermission or @PublicEndpoint,
+      and every endpoint is in the authorization test matrix.
+    -->
+    <Match>
+        <Bug pattern="SPRING_ENDPOINT"/>
+    </Match>
+    <!--
+      SERVLET_HEADER: reading Origin is the CSRF defence itself. Only a non-browser client can
+      forge Origin, and such a client holds no victim cookies to abuse. The CSRF token check
+      runs after this filter in any case.
+    -->
+    <Match>
+        <Class name="com.teamboard.security.config.OriginVerificationFilter"/>
+        <Bug pattern="SERVLET_HEADER"/>
+    </Match>
+    <!--
+      SERVLET_HEADER: X-API-Key and Authorization ARE the credentials. The API key is verified
+      (format, constant-time hash, status, creator membership) before it is trusted; the
+      Authorization header is only tested for presence, to refuse ambiguous double credentials.
+    -->
+    <Match>
+        <Class name="com.teamboard.security.apikey.ApiKeyAuthenticationFilter"/>
+        <Bug pattern="SERVLET_HEADER"/>
+    </Match>
+    <!-- User-Agent is shown on the sessions page only; it never drives a security decision. -->
+    <Match>
+        <Class name="com.teamboard.common.web.ClientContextArgumentResolver"/>
+        <Bug pattern="SERVLET_HEADER_USER_AGENT"/>
+    </Match>
+    <!--
+      IMPROPER_UNICODE: the password policy lower-cases only to make the block-list and
+      email-containment checks stricter (more passwords rejected). It grants no access.
+    -->
+    <Match>
+        <Class name="com.teamboard.auth.domain.PasswordPolicy"/>
+        <Bug pattern="IMPROPER_UNICODE"/>
+    </Match>
+    <!--
+      CRLF_INJECTION_LOGS: security events contain only UUIDs, enum codes, instants and the
+      ClientContext fields, which are stripped of control characters on creation. AsyncConfig
+      logs a class and method name. JSON logs escape CR/LF in any case.
+    -->
+    <Match>
+        <Or>
+            <Class name="com.teamboard.auth.infrastructure.SecurityEventLogger"/>
+            <Class name="com.teamboard.audit.application.AuditEventListener"/>
+            <Class name="com.teamboard.common.async.AsyncConfig"/>
+        </Or>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+    </Match>
+    <!--
+      UNVALIDATED_REDIRECT: the OAuth handlers redirect only to the configured frontend base URL
+      (teamboard.notification.frontend-base-url, validated https in prod) plus a fixed callback
+      path. The query carries our own one-time code or an error code from a fixed vocabulary;
+      nothing from the request or the provider response ends up in the URL.
+    -->
+    <Match>
+        <Or>
+            <Class name="com.teamboard.security.oauth.OAuthLoginSuccessHandler"/>
+            <Class name="com.teamboard.security.oauth.OAuthLoginFailureHandler"/>
+        </Or>
+        <Bug pattern="UNVALIDATED_REDIRECT"/>
+    </Match>
+    <!--
+      COOKIE_USAGE: the OAuth request cookie holds a random 256-bit binding value, not data about
+      the user. Its SHA-256 is the Redis key of the pending request; the value grants nothing alone.
+    -->
+    <Match>
+        <Class name="com.teamboard.security.oauth.RedisAuthorizationRequestRepository"/>
+        <Bug pattern="COOKIE_USAGE"/>
+    </Match>
+    <!--
+      CRLF_INJECTION_LOGS: the provider error code is logged only if it matches
+      ^[A-Za-z0-9_.-]{1,64}$ (no CR/LF possible); otherwise a constant is logged.
+    -->
+    <Match>
+        <Class name="com.teamboard.security.oauth.OAuthLoginFailureHandler"/>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+    </Match>
+    <!-- Tests intentionally exercise edge cases SpotBugs flags (e.g. ignored return values). -->
+    <Match>
+        <Or>
+            <Class name="~.*Test(\$.*)?"/>
+            <Class name="~.*IT(\$.*)?"/>
+            <Class name="~com\.teamboard\.support\..*"/>
+            <Class name="~com\.teamboard\.architecture\..*"/>
+        </Or>
+    </Match>
+</FindBugsFilter>

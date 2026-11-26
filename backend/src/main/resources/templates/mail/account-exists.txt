@@ -1,0 +1,12 @@
+Subject: Someone tried to create a TeamBoard account with your email
+
+Hello {{name}},
+
+Someone, perhaps you, tried to sign up for TeamBoard with this email address.
+You already have an account, so no new account was created.
+
+If you forgot your password, you can reset it here:
+
+{{link}}
+
+If this wasn't you, no action is needed.

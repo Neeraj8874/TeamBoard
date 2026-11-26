@@ -1,0 +1,96 @@
+<?xml version="1.0"?>
+<ruleset name="TeamBoard"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>
+        TeamBoard PMD rules. Whole categories are enabled; each exclusion states why.
+    </description>
+
+    <rule ref="category/java/security.xml"/>
+
+    <rule ref="category/java/errorprone.xml">
+        <!-- Spring beans and records legitimately have no-arg/serialVersionUID-free shapes. -->
+        <exclude name="MissingSerialVersionUID"/>
+        <!-- Duplicates SpotBugs and is noisy on annotation values and log messages. -->
+        <exclude name="AvoidDuplicateLiterals"/>
+        <!-- Field names mirroring the type (e.g. `clock` in ClockConfig) are fine. -->
+        <exclude name="AvoidFieldNameMatchingTypeName"/>
+        <!-- Record-style accessors (code() for field code) are our convention for value types. -->
+        <exclude name="AvoidFieldNameMatchingMethodName"/>
+    </rule>
+
+    <rule ref="category/java/bestpractices.xml">
+        <!-- AssertJ / MockMvc assertions are not recognised by this rule. -->
+        <exclude name="UnitTestShouldIncludeAssert"/>
+        <exclude name="UnitTestContainsTooManyAsserts"/>
+        <!-- We follow AAA naming (shouldX_whenY), not the JUnit 3 prefix convention. -->
+        <exclude name="UnitTestAssertionsShouldIncludeMessage"/>
+        <!-- Guard clauses are allowed to log and return early. -->
+        <exclude name="GuardLogStatement"/>
+        <!-- Single-method ports (AccessTokenIssuer, MailSender, ...) exist for interface
+             segregation, not as lambda targets; @FunctionalInterface would misstate intent. -->
+        <exclude name="ImplicitFunctionalInterface"/>
+        <!-- Re-added below with a suppression for test fixtures. -->
+        <exclude name="AvoidUsingHardCodedIP"/>
+    </rule>
+
+    <!-- Production code must not hard-code addresses; tests use RFC 5737 / RFC 1918 fixtures. -->
+    <rule ref="category/java/bestpractices.xml/AvoidUsingHardCodedIP">
+        <properties>
+            <property name="violationSuppressXPath"
+                      value="./ancestor::ClassDeclaration[matches(@SimpleName, '(Test|IT)$')]"/>
+        </properties>
+    </rule>
+
+    <rule ref="category/java/multithreading.xml">
+        <!-- Spring singletons are effectively-immutable after construction. -->
+        <exclude name="UseConcurrentHashMap"/>
+        <exclude name="DoNotUseThreads"/>
+    </rule>
+
+    <rule ref="category/java/performance.xml"/>
+
+    <rule ref="category/java/design.xml">
+        <!-- Checkstyle owns size/complexity thresholds (single source of truth). -->
+        <exclude name="CyclomaticComplexity"/>
+        <exclude name="NPathComplexity"/>
+        <exclude name="CognitiveComplexity"/>
+        <exclude name="NcssCount"/>
+        <exclude name="ExcessiveImports"/>
+        <exclude name="TooManyMethods"/>
+        <exclude name="ExcessiveParameterList"/>
+        <!-- Law of Demeter flags every fluent builder (Spring Security DSL, AssertJ). -->
+        <exclude name="LawOfDemeter"/>
+        <!-- Records and Spring DSL configs legitimately couple to many framework types. -->
+        <exclude name="CouplingBetweenObjects"/>
+        <!-- Needs a project-specific package list; ArchUnit already enforces package coupling. -->
+        <exclude name="LoosePackageCoupling"/>
+        <!-- Data-only records are the intended DTO shape. -->
+        <exclude name="DataClass"/>
+        <!-- Domain exceptions intentionally form shallow hierarchies. -->
+        <exclude name="AvoidUncheckedExceptionsInSignatures"/>
+        <exclude name="SignatureDeclareThrowsException"/>
+    </rule>
+
+    <rule ref="category/java/codestyle.xml">
+        <!-- google-java-format owns layout; these conflict or are pure taste. -->
+        <exclude name="AtLeastOneConstructor"/>
+        <exclude name="OnlyOneReturn"/>
+        <exclude name="MethodArgumentCouldBeFinal"/>
+        <exclude name="LocalVariableCouldBeFinal"/>
+        <exclude name="ShortVariable"/>
+        <exclude name="LongVariable"/>
+        <exclude name="ShortClassName"/>
+        <exclude name="ShortMethodName"/>
+        <exclude name="CommentDefaultAccessModifier"/>
+        <exclude name="CallSuperInConstructor"/>
+        <exclude name="UseExplicitTypes"/>
+        <exclude name="LinguisticNaming"/>
+        <exclude name="TooManyStaticImports"/>
+        <!-- Declaring variables where they are first used is clearer than hoisting them. -->
+        <exclude name="LocalVariableDeclarationShouldBeAtStartOfBlock"/>
+        <!-- Test names use shouldX_whenY, which has an underscore by design. -->
+        <exclude name="MethodNamingConventions"/>
+    </rule>
+</ruleset>

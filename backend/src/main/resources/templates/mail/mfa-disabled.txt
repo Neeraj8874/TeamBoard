@@ -1,0 +1,11 @@
+Subject: Two-factor authentication was turned off for your TeamBoard account
+
+Hello {{name}},
+
+Two-factor authentication was just turned off for your TeamBoard account, and its
+backup codes no longer work.
+
+If this wasn't you, reset your password immediately and turn two-factor
+authentication back on:
+
+{{link}}

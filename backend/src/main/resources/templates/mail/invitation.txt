@@ -1,0 +1,12 @@
+Subject: You have been invited to a TeamBoard organization
+
+Hello,
+
+{{inviter}} invited you to join the organization "{{organization}}" on TeamBoard as {{role}}.
+
+To accept, open the link below and sign in, or create an account, with this email address.
+The link works once and expires in {{validity}}.
+
+{{link}}
+
+If you did not expect this invitation, you can ignore this email.

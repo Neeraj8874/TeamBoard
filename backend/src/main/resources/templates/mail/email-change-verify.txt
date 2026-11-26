@@ -1,0 +1,10 @@
+Subject: Confirm your new TeamBoard email address
+
+Hello {{name}},
+
+You asked to use this address for your TeamBoard account. Confirm it within {{validity}}:
+
+{{link}}
+
+Until you confirm, your account keeps its current address. If this wasn't you,
+ignore this email.

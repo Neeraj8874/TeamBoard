@@ -1,0 +1,10 @@
+Subject: Verify your TeamBoard email address
+
+Hello {{name}},
+
+Please confirm that this is your email address by opening the link below.
+The link works once and expires in {{validity}}.
+
+{{link}}
+
+If you did not create a TeamBoard account, you can ignore this email.

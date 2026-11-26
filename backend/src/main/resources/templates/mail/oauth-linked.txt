@@ -1,0 +1,10 @@
+Subject: A new sign-in method was added to your TeamBoard account
+
+Hello {{name}},
+
+A {{provider}} account was just linked to your TeamBoard account, so it can be used
+to sign in.
+
+If this wasn't you, reset your password and remove the link in your account settings:
+
+{{link}}

@@ -1,0 +1,8 @@
+Subject: Someone tried to use your email for another TeamBoard account
+
+Hello {{name}},
+
+Someone asked to move their TeamBoard account to this email address. It already
+belongs to your account, so nothing was changed.
+
+No action is needed.

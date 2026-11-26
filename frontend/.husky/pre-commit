@@ -1,0 +1,4 @@
+# One pre-commit hook for the whole repository (installed by `make hooks` / `npm install`).
+# Backend: Spotless check on staged Java/Gradle files. Frontend: ESLint + Prettier on staged files.
+scripts/git-hooks/pre-commit
+cd frontend && npx --no-install lint-staged

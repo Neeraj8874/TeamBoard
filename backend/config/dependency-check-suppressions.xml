@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Every suppression must name the CVE, the reason it does not apply, and an
+  `until` date so it is re-reviewed. An empty file means nothing is suppressed.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!--
+      CVE-2026-47890 (GHSA-j9f9-w8pj-32f8): SSE stream corruption when rendering view fragments.
+      TeamBoard renders no views and has no Server-Sent Events endpoint (JSON @RestController only).
+      Fixed only in Spring Framework 7.0.9 (Boot 4); the open-source 6.2 line gets no fix. Re-review
+      when moving to Boot 4 (docs/SECURITY.md, residual risks).
+    -->
+    <suppress until="2027-03-31Z">
+        <notes>Not applicable: no SSE view-fragment rendering. See comment above.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring-web(mvc|flux)@.*$</packageUrl>
+        <cve>CVE-2026-47890</cve>
+    </suppress>
+    <!--
+      CVE-2026-47884 (GHSA-pc63-qcmh-9cmg): SSRF/RCE through XsltView with a catch-all view mapping.
+      TeamBoard has no XsltView, no view resolution and no "/**" view mapping; unmatched paths are
+      denied by the catch-all security chain. Fixed only in Spring Framework 7.0.9.
+    -->
+    <suppress until="2027-03-31Z">
+        <notes>Not applicable: XsltView is never used. See comment above.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring-webmvc@.*$</packageUrl>
+        <cve>CVE-2026-47884</cve>
+    </suppress>
+</suppressions>

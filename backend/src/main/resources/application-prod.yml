@@ -1,0 +1,22 @@
+# Production. ProductionReadinessVerifier refuses to start if the secure defaults
+# from application.yml have been overridden (HTTPS, Secure cookie, https-only CORS,
+# keys outside the artifact).
+
+server:
+  # Trust X-Forwarded-* only from Tomcat's internal-proxy range (the ingress / LB).
+  forward-headers-strategy: native
+  shutdown: graceful
+
+spring:
+  jpa:
+    show-sql: false
+  mail:
+    properties:
+      # Production SMTP must be encrypted; a downgrade is a failure, not a fallback.
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+
+logging:
+  level:
+    root: INFO
+    com.teamboard: INFO

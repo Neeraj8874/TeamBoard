@@ -1,0 +1,26 @@
+# Integration tests. Datasource, Redis and key material are injected by the
+# Testcontainers support classes; nothing here may point at a developer's machine.
+
+springdoc:
+  api-docs:
+    enabled: true
+  # JSON is the only media type (Pageable/query records use @ParameterObject).
+  default-produces-media-type: application/json
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+teamboard:
+  notification:
+    frontend-base-url: http://localhost:5173
+  auth:
+    # Keeps the suite fast; the enumeration timing tests assert against this floor.
+    minimum-response-time: 150ms
+  web:
+    require-https: false
+    allowed-origins: http://localhost:5173
+
+logging:
+  level:
+    com.teamboard: DEBUG
+    org.testcontainers: WARN

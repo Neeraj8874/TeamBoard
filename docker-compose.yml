@@ -1,0 +1,57 @@
+# Full stack (Mode A: `cp .env.example .env && make keys && make up`).
+# Reuses every service from docker-compose.infra.yml and adds the backend and the frontend.
+# Open the app at http://localhost:${FRONTEND_PORT:-5173}; nginx there also proxies /api.
+name: teamboard
+
+include:
+  - docker-compose.infra.yml
+
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - .env
+      - .secrets/keys.env
+    environment:
+      SPRING_PROFILES_ACTIVE: ${TEAMBOARD_DOCKER_PROFILE:-dev}
+      TEAMBOARD_DB_HOST: postgres
+      TEAMBOARD_DB_PORT: "5432"
+      TEAMBOARD_REDIS_HOST: redis
+      TEAMBOARD_REDIS_PORT: "6379"
+      TEAMBOARD_JWT_KEY_DIR: /run/secrets/teamboard/jwt
+      TEAMBOARD_MAIL_HOST: mailpit
+      TEAMBOARD_MAIL_PORT: "1025"
+    volumes:
+      - ./.secrets/jwt:/run/secrets/teamboard/jwt:ro
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    # Hardening: immutable filesystem, no privilege escalation, no Linux capabilities.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

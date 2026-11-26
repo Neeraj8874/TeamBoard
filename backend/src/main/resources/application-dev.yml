@@ -1,0 +1,28 @@
+# Local development (Mode B: `make backend`). Only relaxes what is safe on localhost.
+
+springdoc:
+  api-docs:
+    enabled: true
+  # JSON is the only media type (Pageable/query records use @ParameterObject).
+  default-produces-media-type: application/json
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+teamboard:
+  # Demo accounts in two orgs (docs/LOCAL_DEVELOPMENT.md). Public, dev-only credentials.
+  seed:
+    enabled: ${TEAMBOARD_SEED_DEMO_DATA:true}
+    password: ${TEAMBOARD_SEED_PASSWORD:TeamBoard-demo-2026}
+    mfa-secret: ${TEAMBOARD_SEED_MFA_SECRET:JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP}
+  notification:
+    frontend-base-url: ${TEAMBOARD_FRONTEND_BASE_URL:http://localhost:5173}
+  web:
+    # TLS is terminated nowhere locally; prod forces this back to true.
+    require-https: false
+    allowed-origins: ${TEAMBOARD_ALLOWED_ORIGINS:http://localhost:5173}
+  # The refresh cookie stays Secure: browsers treat http://localhost as a secure context.
+
+logging:
+  level:
+    com.teamboard: DEBUG

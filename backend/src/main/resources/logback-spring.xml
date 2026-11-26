@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  dev/test: readable console lines. Every other profile: one JSON object per line.
+  Both paths mask secrets through com.teamboard.common.logging.SensitiveDataMasker.
+-->
+<configuration>
+    <conversionRule conversionWord="maskedMsg"
+                    class="com.teamboard.common.logging.MaskedMessageConverter"/>
+    <conversionRule conversionWord="maskedEx"
+                    class="com.teamboard.common.logging.MaskedThrowableConverter"/>
+
+    <springProfile name="dev | test">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{HH:mm:ss.SSS} %-5level [%X{requestId:-no-request}] %logger{36} - %maskedMsg%n%maskedEx</pattern>
+            </encoder>
+        </appender>
+    </springProfile>
+
+    <springProfile name="!(dev | test)">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+                <includeMdcKeyName>requestId</includeMdcKeyName>
+                <jsonGeneratorDecorator class="net.logstash.logback.mask.MaskingJsonGeneratorDecorator">
+                    <defaultMask>[REDACTED]</defaultMask>
+                    <!-- Structured arguments with these field names are always masked. -->
+                    <path>password</path>
+                    <path>token</path>
+                    <path>refreshToken</path>
+                    <path>accessToken</path>
+                    <path>secret</path>
+                    <path>apiKey</path>
+                    <path>code</path>
+                    <path>authorization</path>
+                    <valueMasker class="com.teamboard.common.logging.SensitiveValueMasker"/>
+                </jsonGeneratorDecorator>
+            </encoder>
+        </appender>
+    </springProfile>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

@@ -1,0 +1,9 @@
+Subject: Your TeamBoard email address was changed
+
+Hello {{name}},
+
+The email address of your TeamBoard account was just changed to {{newEmail}}.
+Emails about your account will go there from now on, and password reset links
+sent to this address no longer work.
+
+If this wasn't you, contact your TeamBoard administrator immediately.

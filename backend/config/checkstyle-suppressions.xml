@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+        "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+        "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<suppressions>
+    <!-- Tests: literal expected values (status codes, sizes) ARE the specification. -->
+    <suppress checks="MagicNumber" files="[\\/]src[\\/]test[\\/]"/>
+    <!-- Tests: parameterized matrices legitimately branch on many inputs. -->
+    <suppress checks="CyclomaticComplexity|ReturnCount" files="[\\/]src[\\/]test[\\/]"/>
+    <!-- Each MethodName variant applies only to its own source set. -->
+    <suppress id="MethodNameMain" files="[\\/]src[\\/]test[\\/]"/>
+    <suppress id="MethodNameTest" files="[\\/]src[\\/]main[\\/]"/>
+    <!-- ArchUnit discovers rules from static fields; lowerCamel rule names are its convention. -->
+    <suppress checks="ConstantName|HideUtilityClassConstructor" files="[\\/]architecture[\\/]"/>
+    <!-- Spring Boot instantiates the application class. -->
+    <suppress checks="HideUtilityClassConstructor" files="TeamBoardApplication\.java"/>
+</suppressions>
